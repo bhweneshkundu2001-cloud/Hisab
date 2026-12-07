@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SHOP MANAGEMENT v3.0</title>
+  <title>SHOP MANAGEMENT v3.1</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -85,9 +85,21 @@
     .tag { background: #f1f5f9; border: 1px solid var(--border); padding: 5px 9px; border-radius: 16px; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
     .save-btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 0.98rem; font-weight: 800; cursor: pointer; }
 
-    .reg-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #e2e8f0; }
-    .reg-item:last-child { border-bottom: none; }
-    .badge { font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; margin-right: 4px; }
+    /* फिल्टर बटन व रंगीन रजिस्टर कार्ड */
+    .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+    .f-btn { padding: 5px 10px; border-radius: 14px; border: 1px solid var(--border); background: #f8fafc; font-size: 0.74rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .f-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .reg-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 9px; margin-bottom: 8px; border-left: 5px solid var(--border); background: #f8fafc; }
+    .reg-item.row-income { background: #f0fdf4; border-left-color: var(--green); }
+    .reg-item.row-expense { background: #fef2f2; border-left-color: var(--red); }
+    .reg-item.row-direct { background: #f0fdfa; border-left-color: var(--teal); }
+    .reg-item.row-papa { background: #fffbeb; border-left-color: var(--amber); }
+    .reg-item.row-tau { background: #f5f3ff; border-left-color: var(--purple); }
+    .reg-item.row-udhari { background: #f0f9ff; border-left-color: var(--blue); }
+    .reg-item.row-supudhar { background: #fdf2f8; border-left-color: #be185d; }
+
+    .badge { font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; margin-right: 5px; }
     .b-income { background: var(--green-bg); color: var(--green); }
     .b-expense { background: var(--red-bg); color: var(--red); }
     .b-direct { background: var(--teal-bg); color: var(--teal); }
@@ -95,7 +107,16 @@
     .b-tau { background: var(--purple-bg); color: var(--purple); }
     .b-udhari { background: var(--blue-bg); color: var(--blue); }
     .b-supudhar { background: #fce7f3; color: #be185d; }
-    .del-btn { background: #fee2e2; color: var(--red); border: none; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-top: 3px; }
+
+    .amt-income { color: var(--green); }
+    .amt-expense { color: var(--red); }
+    .amt-direct { color: var(--teal); }
+    .amt-papa { color: var(--amber); }
+    .amt-tau { color: var(--purple); }
+    .amt-udhari { color: var(--blue); }
+    .amt-supudhar { color: #be185d; }
+
+    .del-btn { background: #fff; color: var(--red); border: 1px solid #fecaca; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-top: 4px; }
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 99; align-items: center; justify-content: center; padding: 14px; }
     .modal.open { display: flex; }
@@ -108,7 +129,7 @@
 <body>
 
   <div class="header">
-    <h1>⚡ मोटर रिपेयर दुकान — पक्का हिसाब v3.0</h1>
+    <h1>⚡ मोटर रिपेयर दुकान — पक्का हिसाब v3.1</h1>
     <div class="header-actions">
       <button class="top-btn" onclick="openBalModal()">⚙️ पिछला बैलेंस सेट करें</button>
       <button class="top-btn" onclick="openSyncModal()"><span id="syncDot" class="dot"></span> ☁️ फोन-लैपटॉप सिंक</button>
@@ -222,7 +243,14 @@
   </div>
 
   <div class="card">
-    <div class="form-title">📋 इस महीने का पूरा रजिस्टर</div>
+    <div class="form-title">📋 इस महीने का पूरा रजिस्टर (रंग अनुसार)</div>
+    <div class="filter-bar">
+      <button class="f-btn active" onclick="setFilter('all', this)">सब दिखाएं</button>
+      <button class="f-btn" onclick="setFilter('income', this)">🟢 पैसे आए</button>
+      <button class="f-btn" onclick="setFilter('expense', this)">🔴 खर्च/सप्लायर</button>
+      <button class="f-btn" onclick="setFilter('direct_supplier', this)">🔄 सीधा सप्लायर</button>
+      <button class="f-btn" onclick="setFilter('partner', this)">🟡🟣 पापा/ताऊ</button>
+    </div>
     <div id="registerList" style="font-size:0.85rem; color:var(--muted);">कोई एंट्री नहीं है।</div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
       <button class="mode-btn" onclick="exportCSV()">📥 Excel (CSV) डाउनलोड</button>
@@ -271,11 +299,20 @@
     };
     let currentType = 'income';
     let currentMode = 'cash';
+    let activeFilter = 'all';
     let fbUrl = localStorage.getItem('dukan_fb_url') || '';
 
     const today = new Date();
     document.getElementById('monthPicker').value = today.toISOString().slice(0, 7);
     document.getElementById('entryDate').value = today.toISOString().slice(0, 10);
+
+    // पुराने v2 नामों को नए नामों से जोड़ने वाला ब्रिज
+    function normalizeType(t) {
+      if (t === 'in') return 'income';
+      if (t === 'exp' || t === 'out') return 'expense';
+      if (t === 'udhar') return 'udhari';
+      return t || 'income';
+    }
 
     const localSaved = localStorage.getItem('dukan_hisab_v2');
     if (localSaved) {
@@ -312,6 +349,13 @@
       currentMode = m;
       document.getElementById('modeCash').classList.toggle('active', m === 'cash');
       document.getElementById('modeOnline').classList.toggle('active', m === 'online');
+    }
+
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      render();
     }
 
     function addTag(txt) {
@@ -434,21 +478,24 @@
 
       mEntries.forEach(e => {
         const a = Number(e.amount) || 0;
-        if (e.type === 'income') {
-          if (e.mode === 'cash') incCash += a; else incOnline += a;
-        } else if (e.type === 'expense') {
-          if (e.mode === 'cash') expCash += a; else expOnline += a;
+        const t = normalizeType(e.type);
+        const m = e.mode || 'cash';
+
+        if (t === 'income') {
+          if (m === 'cash') incCash += a; else incOnline += a;
+        } else if (t === 'expense') {
+          if (m === 'cash') expCash += a; else expOnline += a;
           supPaid += a;
-        } else if (e.type === 'direct_supplier') {
+        } else if (t === 'direct_supplier') {
           incDirect += a;
           supPaid += a;
-        } else if (e.type === 'papa') {
-          if (e.mode === 'cash') papaCash += a; else papaOnline += a;
-        } else if (e.type === 'tau') {
-          if (e.mode === 'cash') tauCash += a; else tauOnline += a;
-        } else if (e.type === 'udhari') {
+        } else if (t === 'papa') {
+          if (m === 'cash') papaCash += a; else papaOnline += a;
+        } else if (t === 'tau') {
+          if (m === 'cash') tauCash += a; else tauOnline += a;
+        } else if (t === 'udhari') {
           custUdhari += a;
-        } else if (e.type === 'supplier_udhar') {
+        } else if (t === 'supplier_udhar') {
           supUdharAdded += a;
         }
       });
@@ -505,29 +552,37 @@
         : `एक्स्ट्रा जा चुके / घाटा: ${fmt(Math.abs(tauDiff))}`;
 
       const listEl = document.getElementById('registerList');
-      if (!mEntries.length) {
-        listEl.innerHTML = 'इस महीने कोई एंट्री नहीं है।';
+      const filtered = mEntries.filter(e => {
+        const t = normalizeType(e.type);
+        if (activeFilter === 'all') return true;
+        if (activeFilter === 'partner') return t === 'papa' || t === 'tau';
+        return t === activeFilter;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = 'इस श्रेणी में कोई एंट्री नहीं है।';
       } else {
-        const labels = {
-          income: ['पैसे आए', 'b-income', '+'],
-          expense: ['सामान खर्च', 'b-expense', '−'],
-          direct_supplier: ['सीधा सप्लायर को', 'b-direct', '⇄'],
-          papa: ['पापा जी', 'b-papa', '−'],
-          tau: ['ताऊ जी', 'b-tau', '−'],
-          udhari: ['ग्राहक उधारी', 'b-udhari', '•'],
-          supplier_udhar: ['सप्लायर उधार सामान', 'b-supudhar', '+']
+        const meta = {
+          income: ['🟢 पैसे आए', 'b-income', 'row-income', 'amt-income', '+'],
+          expense: ['🔴 सामान खर्च', 'b-expense', 'row-expense', 'amt-expense', '−'],
+          direct_supplier: ['🔄 सीधा सप्लायर को', 'b-direct', 'row-direct', 'amt-direct', '⇄'],
+          papa: ['🟡 पापा जी ने लिए', 'b-papa', 'row-papa', 'amt-papa', '−'],
+          tau: ['🟣 ताऊ जी ने लिए', 'b-tau', 'row-tau', 'amt-tau', '−'],
+          udhari: ['🔵 ग्राहक उधारी', 'b-udhari', 'row-udhari', 'amt-udhari', '•'],
+          supplier_udhar: ['🏪 सप्लायर उधार सामान', 'b-supudhar', 'row-supudhar', 'amt-supudhar', '+']
         };
-        listEl.innerHTML = mEntries.map(e => {
-          const [lbl, cls, sign] = labels[e.type] || ['एंट्री', 'b-income', ''];
-          const mTxt = e.type === 'direct_supplier' ? 'गल्ले से बाहर' : (e.type === 'udhari' || e.type === 'supplier_udhar' ? 'उधार खाता' : (e.mode === 'cash' ? '💵 कैश' : '📱 ऑनलाइन'));
-          return `<div class="reg-item">
+        listEl.innerHTML = filtered.map(e => {
+          const t = normalizeType(e.type);
+          const [lbl, bCls, rCls, aCls, sign] = meta[t] || meta.income;
+          const mTxt = t === 'direct_supplier' ? 'गल्ले से बाहर' : (t === 'udhari' || t === 'supplier_udhar' ? 'उधार खाता' : ((e.mode || 'cash') === 'cash' ? '💵 नकद कैश' : '📱 ऑनलाइन'));
+          return `<div class="reg-item ${rCls}">
             <div>
-              <div><span class="badge ${cls}">${lbl}</span><span style="font-size:0.72rem;color:#64748b;">${mTxt}</span></div>
-              <div style="font-weight:700;color:#0f172a;margin-top:2px;">${e.note}</div>
+              <div><span class="badge ${bCls}">${lbl}</span><span style="font-size:0.72rem;color:#475569;font-weight:600;">${mTxt}</span></div>
+              <div style="font-weight:700;color:#0f172a;margin-top:3px;">${e.note}</div>
               <div style="font-size:0.72rem;color:#64748b;">📅 ${e.date.split('-').reverse().join('-')}</div>
             </div>
             <div style="text-align:right;">
-              <div style="font-weight:800;font-size:0.95rem;">${sign} ${fmt(e.amount)}</div>
+              <div class="${aCls}" style="font-weight:800;font-size:0.98rem;">${sign} ${fmt(e.amount)}</div>
               <button class="del-btn" onclick="deleteEntry(${e.id})">🗑️ हटाएं</button>
             </div>
           </div>`;
@@ -539,7 +594,7 @@
       const selMonth = document.getElementById('monthPicker').value;
       const rows = [['Date', 'Type', 'Mode', 'Amount', 'Note']];
       state.entries.filter(e => e.date.startsWith(selMonth)).forEach(e => {
-        rows.push([e.date, e.type, e.mode, e.amount, `"${e.note}"`]);
+        rows.push([e.date, normalizeType(e.type), e.mode || 'cash', e.amount, `"${e.note}"`]);
       });
       const csv = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
       const a = document.createElement('a');
