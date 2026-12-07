@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>दुकान का पक्का हिसाब v2.0</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --purple: #6d28d9;
+    --purple-bg: #ede9fe;
+    --blue: #0369a1;
+    --blue-bg: #e0f2fe;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 0; background: var(--bg); color: var(--text); padding-bottom: 50px; }
+
+  header {
+    background: var(--primary);
+    color: white;
+    padding: 14px 12px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header h1 { margin: 0; font-size: 19px; }
+  .top-tools {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .tool-btn {
+    background: rgba(255,255,255,0.18);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.35);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sync-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fbbf24;
+    margin-right: 4px;
+  }
+  .sync-dot.connected { background: #4ade80; }
+
+  .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+
+  .month-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .month-bar label { font-weight: 700; font-size: 14px; }
+  .month-bar input[type="month"] {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  /* Dual Balance Cards (Cash + Online) */
+  .bal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .bal-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+    color: white;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  .bal-cash { background: linear-gradient(135deg, #065f46, #059669); }
+  .bal-online { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
+  .bal-card .b-lbl { font-size: 12px; opacity: 0.9; font-weight: 600; }
+  .bal-card .b-amt { font-size: 22px; font-weight: 800; margin: 4px 0; }
+  .bal-card .b-sub { font-size: 11px; opacity: 0.85; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    background: var(--card);
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .stat-card .s-title { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .stat-card .s-val { font-size: 18px; font-weight: 800; margin-top: 4px; }
+  .stat-card .s-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .c-green { color: var(--green); }
+  .c-red { color: var(--red); }
+  .c-amber { color: var(--amber); }
+  .c-purple { color: var(--purple); }
+  .c-blue { color: var(--blue); }
+
+  /* Settlement Box */
+  .settle-box {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .settle-box h3 { margin: 0 0 10px; font-size: 15px; color: #92400e; border-bottom: 1px solid #fde68a; padding-bottom: 6px; }
+  .settle-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed #fde68a; }
+  .settle-row:last-child { border-bottom: none; }
+  .settle-highlight { font-weight: 800; font-size: 14px; color: #78350f; background: #fef3c7; padding: 6px 8px; border-radius: 6px; margin-top: 4px; }
+
+  /* Entry Form */
+  .card {
+    background: var(--card);
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+  .type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .type-btn {
+    padding: 10px 6px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .type-btn.full-span { grid-column: span 2; }
+  .type-btn.active[data-type="in"] { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .type-btn.active[data-type="stock"] { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .type-btn.active[data-type="papa"] { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .type-btn.active[data-type="tau"] { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
+  .type-btn.active[data-type="udhar"] { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+
+  /* Payment Mode Selector */
+  .mode-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 8px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .mode-btn.active {
+    background: #e0e7ff;
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Quick Tags for Tau Ji / Expenses */
+  .quick-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .q-tag {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #334155;
+  }
+  .q-tag:active { background: #cbd5e1; }
+
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--muted); }
+  .form-row input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+
+  .btn-save {
+    width: 100%;
+    padding: 13px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* History List */
+  .entry-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .entry-item:last-child { border-bottom: none; }
+  .e-left { max-width: 68%; }
+  .e-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 3px;
+  }
+  .m-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #334155;
+    margin-left: 4px;
+  }
+  .b-in { background: var(--green-bg); color: var(--green); }
+  .b-stock { background: var(--red-bg); color: var(--red); }
+  .b-papa { background: var(--amber-bg); color: var(--amber); }
+  .b-tau { background: var(--purple-bg); color: var(--purple); }
+  .b-udhar { background: var(--blue-bg); color: var(--blue); }
+
+  .e-note { font-size: 14px; font-weight: 600; word-break: break-word; }
+  .e-date { font-size: 11px; color: var(--muted); }
+  .e-right { text-align: right; }
+  .e-amt { font-size: 16px; font-weight: 800; }
+  .btn-del {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .action-bar { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-sec {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 12px;
+    padding: 18px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-box h3 { margin: 0 0 12px; color: var(--primary); font-size: 17px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ मोटर रिपेयर दुकान — पक्का हिसाब v2.0</h1>
+  <div class="top-tools">
+    <button type="button" class="tool-btn" onclick="openModal('openingModal')">⚙️ पिछला बैलेंस सेट करें</button>
+    <button type="button" class="tool-btn" onclick="openModal('syncModal')"><span class="sync-dot" id="syncDot"></span>☁️ फोन-लैपटॉप सिंक</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Month Selector -->
+  <div class="month-bar">
+    <label for="monthPicker">📅 महीना चुनें:</label>
+    <input type="month" id="monthPicker">
+  </div>
+
+  <!-- Dual Live Balances -->
+  <div class="bal-grid">
+    <div class="bal-card bal-cash">
+      <div class="b-lbl">💵 गल्ले में कैश बचना चाहिए</div>
+      <div class="b-amt" id="netCashBox">₹ 0</div>
+      <div class="b-sub" id="openCashSub">शुरुआती गल्ला: ₹ 0</div>
+    </div>
+    <div class="bal-card bal-online">
+      <div class="b-lbl">📱 ऑनलाइन / बैंक बैलेंस</div>
+      <div class="b-amt" id="netOnlineBox">₹ 0</div>
+      <div class="b-sub" id="openOnlineSub">शुरुआती बैंक: ₹ 0</div>
+    </div>
+  </div>
+
+  <!-- 4 Core Totals -->
+  <div class="grid-2">
+    <div class="stat-card">
+      <div class="s-title">🟢 इस महीने कुल आय</div>
+      <div class="s-val c-green" id="totIn">₹ 0</div>
+      <div class="s-sub" id="inBreakdown">कैश: ₹0 | ऑनलाइन: ₹0</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-title">🔴 सामान / दुकान खर्च</div>
+      <div class="s-val c-red" id="totStock">₹ 0</div>
+      <div class="s-sub" id="stockBreakdown">कैश: ₹0 | ऑनलाइन: ₹0</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-title">🟡 पापा जी ने लिए</div>
+      <div class="s-val c-amber" id="totPapa">₹ 0</div>
+      <div class="s-sub" id="papaPrevSub">पिछला एक्स्ट्रा: ₹ 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-title">🟣 ताऊ जी ने लिए</div>
+      <div class="s-val c-purple" id="totTau">₹ 0</div>
+      <div class="s-sub" id="tauPrevSub">पिछला एक्स्ट्रा: ₹ 0</div>
+    </div>
+  </div>
+
+  <!-- Udhar Card -->
+  <div class="stat-card" style="margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <div class="s-title">🔵 ग्राहकों पर बकाया उधारी (गल्ले से अलग)</div>
+      <div style="font-size:11px; color:#64748b;">पैसे मिलने पर ऊपर 'पैसे आए' में जोड़ें</div>
+    </div>
+    <div class="s-val c-blue" id="totUdhar">₹ 0</div>
+  </div>
+
+  <!-- Month-End Partnership Settlement Box -->
+  <div class="settle-box">
+    <h3>🤝 पक्का पार्टनरशिप बंटवारा (पिछला एक्स्ट्रा मिलाकर)</h3>
+    <div class="settle-row">
+      <span>इस महीने की शुद्ध कमाई (आय − सामान खर्च):</span>
+      <strong id="netProfit">₹ 0</strong>
+    </div>
+    <div class="settle-row">
+      <span>दोनों का बराबर हिस्सा (50% प्रत्येक):</span>
+      <strong id="halfShare">₹ 0</strong>
+    </div>
+    <div class="settle-row">
+      <span>पापा जी का कुल हिसाब (इस माह + पिछला एक्स्ट्रा):</span>
+      <span id="papaTotalTaken">₹ 0</span>
+    </div>
+    <div class="settle-row">
+      <span>ताऊ जी का कुल हिसाब (इस माह + पिछला एक्स्ट्रा):</span>
+      <span id="tauTotalTaken">₹ 0</span>
+    </div>
+    <div class="settle-row settle-highlight">
+      <span>🟡 पापा जी का फाइनल हिसाब:</span>
+      <span id="papaDue">₹ 0</span>
+    </div>
+    <div class="settle-row settle-highlight">
+      <span>🟣 ताऊ जी का फाइनल हिसाब:</span>
+      <span id="tauDue">₹ 0</span>
+    </div>
+  </div>
+
+  <!-- Add New Entry Form -->
+  <div class="card">
+    <h2>➕ आज की नई एंट्री लिखें</h2>
+    
+    <div class="type-grid" id="typeSelector">
+      <button type="button" class="type-btn active" data-type="in">🟢 पैसे आए</button>
+      <button type="button" class="type-btn" data-type="stock">🔴 सामान / सप्लायर खर्च</button>
+      <button type="button" class="type-btn" data-type="papa">🟡 पापा जी ने लिए</button>
+      <button type="button" class="type-btn" data-type="tau">🟣 ताऊ जी ने लिए</button>
+      <button type="button" class="type-btn full-span" data-type="udhar">🔵 ग्राहक की उधारी लिखें (अभी पैसे नहीं आए)</button>
+    </div>
+
+    <div id="modeSection">
+      <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--muted);">पेमेंट कैसे हुआ?</label>
+      <div class="mode-bar" id="modeSelector">
+        <button type="button" class="mode-btn active" data-mode="cash">💵 नकद (गल्ला कैश)</button>
+        <button type="button" class="mode-btn" data-mode="online">📱 ऑनलाइन (PhonePe / बैंक)</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>तारीख:</label>
+      <input type="date" id="entryDate">
+    </div>
+
+    <div class="form-row">
+      <label>रकम (रुपये में):</label>
+      <input type="number" id="entryAmt" placeholder="जैसे: 900" inputmode="numeric">
+    </div>
+
+    <div class="form-row">
+      <label>विवरण (1-क्लिक टैग या खुद लिखें):</label>
+      <div class="quick-tags">
+        <span class="q-tag" onclick="setTag('दवाई / पंप खर्चा')">💊 दवाई / पंप</span>
+        <span class="q-tag" onclick="setTag('मोबाइल रिचार्ज')">📱 रिचार्ज</span>
+        <span class="q-tag" onclick="setTag('बीड़ी / निजी खर्च')">🚬 बीड़ी / निजी खर्च</span>
+        <span class="q-tag" onclick="setTag('घर खर्च के लिए')">🏠 घर खर्च</span>
+        <span class="q-tag" onclick="setTag('मोटर रिपेयरिंग पेमेंट')">⚡ मोटर रिपेयर</span>
+        <span class="q-tag" onclick="setTag('कॉपर वायर / सामान खरीद')">🔌 वायर / सामान</span>
+      </div>
+      <input type="text" id="entryNote" placeholder="नाम या सामान का विवरण लिखें...">
+    </div>
+
+    <button type="button" class="btn-save" onclick="addEntry()">✅ एंट्री सेव करें</button>
+  </div>
+
+  <!-- Entries List -->
+  <div class="card">
+    <h2>📋 इस महीने का पूरा रजिस्टर</h2>
+    <div id="entryList">
+      <p style="color:#64748b; font-size:13px; text-align:center;">इस महीने कोई एंट्री नहीं है।</p>
+    </div>
+
+    <div class="action-bar">
+      <button type="button" class="btn-sec" onclick="exportCSV()">📥 Excel (CSV) डाउनलोड</button>
+      <button type="button" class="btn-sec" onclick="shareSummary()">📤 रिपोर्ट कॉपी करें</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Opening Balance Modal -->
+<div class="modal-backdrop" id="openingModal">
+  <div class="modal-box">
+    <h3>⚙️ शुरुआती बैलेंस व पिछला बकाया सेट करें</h3>
+    <p style="font-size:12px; color:#64748b; margin-top:0;">यहां जो रकम डालेंगे, वह हर महीने के हिसाब में अपने आप जुड़कर चलेगी।</p>
+    
+    <div class="form-row">
+      <label>💵 गल्ले में पहले से पड़ा कैश (जैसे: 8600):</label>
+      <input type="number" id="inpOpenCash" placeholder="0">
+    </div>
+    <div class="form-row">
+      <label>📱 बैंक / ऑनलाइन खाते में पहले से बैलेंस:</label>
+      <input type="number" id="inpOpenOnline" placeholder="0">
+    </div>
+    <div class="form-row">
+      <label>🟡 पापा जी पर पिछला एक्स्ट्रा बकाया (अगर है तो):</label>
+      <input type="number" id="inpPrevPapa" placeholder="0">
+    </div>
+    <div class="form-row">
+      <label>🟣 ताऊ जी पर पिछला एक्स्ट्रा बकाया (जैसे: 25500):</label>
+      <input type="number" id="inpPrevTau" placeholder="0">
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-sec" onclick="closeModal('openingModal')">रद्द करें</button>
+      <button type="button" class="btn-save" style="flex:1; padding:10px;" onclick="saveOpening()">सेव करें</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cloud Sync Modal -->
+<div class="modal-backdrop" id="syncModal">
+  <div class="modal-box">
+    <h3>☁️ फोन और लैपटॉप लाइव सिंक</h3>
+    <p style="font-size:12px; color:#475569; line-height:1.5;">
+      दोनों डिवाइस पर एक ही डेटा देखने के लिए अपना <b>Firebase Realtime Database URL</b> नीचे पेस्ट करें:
+    </p>
+    <div class="form-row">
+      <label>Firebase Database URL:</label>
+      <input type="url" id="inpFirebaseUrl" placeholder="https://your-project-default-rtdb.firebaseio.com">
+    </div>
+    <p id="syncStatusText" style="font-size:12px; font-weight:700; color:#15803d;"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn-sec" onclick="closeModal('syncModal')">बंद करें</button>
+      <button type="button" class="btn-save" style="flex:1; padding:10px;" onclick="saveSyncUrl()">कनेक्ट करें</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DATA_KEY = 'dukan_hisab_v2_entries';
+  const META_KEY = 'dukan_hisab_v2_meta';
+  const SYNC_KEY = 'dukan_hisab_v2_firebase';
+
+  let selectedType = 'in';
+  let selectedMode = 'cash';
+
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+
+  const monthPicker = document.getElementById('monthPicker');
+  const entryDate = document.getElementById('entryDate');
+  monthPicker.value = `${yyyy}-${mm}`;
+  entryDate.value = `${yyyy}-${mm}-${dd}`;
+
+  // Selectors
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedType = btn.dataset.type;
+      document.getElementById('modeSection').style.display = (selectedType === 'udhar') ? 'none' : 'block';
+    });
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedMode = btn.dataset.mode;
+    });
+  });
+
+  monthPicker.addEventListener('change', render);
+
+  function setTag(text) {
+    const inp = document.getElementById('entryNote');
+    inp.value = inp.value ? inp.value + ' - ' + text : text;
+  }
+
+  function getEntries() {
+    try { return JSON.parse(localStorage.getItem(DATA_KEY)) || []; } catch (e) { return []; }
+  }
+
+  function getMeta() {
+    try {
+      return JSON.parse(localStorage.getItem(META_KEY)) || { openCash: 0, openOnline: 0, prevPapa: 0, prevTau: 0 };
+    } catch (e) {
+      return { openCash: 0, openOnline: 0, prevPapa: 0, prevTau: 0 };
+    }
+  }
+
+  function saveAllLocal(entries, meta) {
+    localStorage.setItem(DATA_KEY, JSON.stringify(entries));
+    if (meta) localStorage.setItem(META_KEY, JSON.stringify(meta));
+    pushToCloud();
+  }
+
+  function formatINR(num) {
+    return '₹ ' + Math.round(num).toLocaleString('en-IN');
+  }
+
+  // Modals
+  function openModal(id) {
+    if (id === 'openingModal') {
+      const m = getMeta();
+      document.getElementById('inpOpenCash').value = m.openCash || '';
+      document.getElementById('inpOpenOnline').value = m.openOnline || '';
+      document.getElementById('inpPrevPapa').value = m.prevPapa || '';
+      document.getElementById('inpPrevTau').value = m.prevTau || '';
+    } else if (id === 'syncModal') {
+      document.getElementById('inpFirebaseUrl').value = localStorage.getItem(SYNC_KEY) || '';
+    }
+    document.getElementById(id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function saveOpening() {
+    const meta = {
+      openCash: parseFloat(document.getElementById('inpOpenCash').value) || 0,
+      openOnline: parseFloat(document.getElementById('inpOpenOnline').value) || 0,
+      prevPapa: parseFloat(document.getElementById('inpPrevPapa').value) || 0,
+      prevTau: parseFloat(document.getElementById('inpPrevTau').value) || 0
+    };
+    saveAllLocal(getEntries(), meta);
+    closeModal('openingModal');
+    render();
+  }
+
+  // Cloud Sync (Firebase REST API)
+  function getCleanUrl() {
+    let url = (localStorage.getItem(SYNC_KEY) || '').trim();
+    if (!url) return '';
+    if (url.endsWith('/')) url = url.slice(0, -1);
+    return url + '/dukan_data.json';
+  }
+
+  async function saveSyncUrl() {
+    const raw = document.getElementById('inpFirebaseUrl').value.trim();
+    if (!raw) {
+      localStorage.removeItem(SYNC_KEY);
+      updateSyncUI(false);
+      closeModal('syncModal');
+      return;
+    }
+    localStorage.setItem(SYNC_KEY, raw);
+    document.getElementById('syncStatusText').textContent = 'कनेक्ट हो रहा है...';
+    await pullFromCloud(true);
+    closeModal('syncModal');
+  }
+
+  function updateSyncUI(ok) {
+    const dot = document.getElementById('syncDot');
+    if (ok) dot.classList.add('connected');
+    else dot.classList.remove('connected');
+  }
+
+  async function pushToCloud() {
+    const url = getCleanUrl();
+    if (!url) return;
+    try {
+      const payload = { entries: getEntries(), meta: getMeta(), updatedAt: Date.now() };
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      updateSyncUI(res.ok);
+    } catch (e) { updateSyncUI(false); }
+  }
+
+  async function pullFromCloud(isInitial = false) {
+    const url = getCleanUrl();
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) { updateSyncUI(false); return; }
+      const cloud = await res.json();
+      if (cloud && (cloud.entries || cloud.meta)) {
+        if (cloud.entries) localStorage.setItem(DATA_KEY, JSON.stringify(cloud.entries));
+        if (cloud.meta) localStorage.setItem(META_KEY, JSON.stringify(cloud.meta));
+        render();
+      } else if (isInitial) {
+        await pushToCloud();
+      }
+      updateSyncUI(true);
+    } catch (e) { updateSyncUI(false); }
+  }
+
+  function addEntry() {
+    const dateVal = entryDate.value;
+    const amtVal = parseFloat(document.getElementById('entryAmt').value);
+    const noteVal = document.getElementById('entryNote').value.trim();
+
+    if (!dateVal) { alert('कृपया तारीख चुनें।'); return; }
+    if (isNaN(amtVal) || amtVal <= 0) { alert('कृपया सही रुपये लिखें।'); return; }
+    if (!noteVal) { alert('कृपया नाम या सामान का विवरण लिखें।'); return; }
+
+    const entries = getEntries();
+    entries.push({
+      id: Date.now(),
+      date: dateVal,
+      type: selectedType,
+      mode: selectedType === 'udhar' ? 'udhar' : selectedMode,
+      amount: amtVal,
+      note: noteVal
+    });
+
+    saveAllLocal(entries, getMeta());
+    document.getElementById('entryAmt').value = '';
+    document.getElementById('entryNote').value = '';
+    monthPicker.value = dateVal.slice(0, 7);
+    render();
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('क्या आप वाकई यह एंट्री हटाना चाहते हैं?')) return;
+    const entries = getEntries().filter(item => item.id !== id);
+    saveAllLocal(entries, getMeta());
+    render();
+  }
+
+  function getTypeMeta(type) {
+    switch(type) {
+      case 'in': return { label: 'पैसे आए', badge: 'b-in', color: 'c-green', sign: '+' };
+      case 'stock': return { label: 'सामान खर्च', badge: 'b-stock', color: 'c-red', sign: '−' };
+      case 'papa': return { label: 'पापा जी ने लिए', badge: 'b-papa', color: 'c-amber', sign: '−' };
+      case 'tau': return { label: 'ताऊ जी ने लिए', badge: 'b-tau', color: 'c-purple', sign: '−' };
+      case 'udhar': return { label: 'ग्राहक उधार', badge: 'b-udhar', color: 'c-blue', sign: '' };
+    }
+  }
+
+  function render() {
+    const activeMonth = monthPicker.value;
+    const allEntries = getEntries();
+    const meta = getMeta();
+
+    const filtered = allEntries
+      .filter(item => item.date.startsWith(activeMonth))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+    let inCash = 0, inOnline = 0;
+    let stCash = 0, stOnline = 0;
+    let papaCash = 0, papaOnline = 0;
+    let tauCash = 0, tauOnline = 0;
+    let totUdhar = 0;
+
+    filtered.forEach(item => {
+      const isOnline = item.mode === 'online';
+      if (item.type === 'in') { isOnline ? inOnline += item.amount : inCash += item.amount; }
+      else if (item.type === 'stock') { isOnline ? stOnline += item.amount : stCash += item.amount; }
+      else if (item.type === 'papa') { isOnline ? papaOnline += item.amount : papaCash += item.amount; }
+      else if (item.type === 'tau') { isOnline ? tauOnline += item.amount : tauCash += item.amount; }
+      else if (item.type === 'udhar') { totUdhar += item.amount; }
+    });
+
+    const totIn = inCash + inOnline;
+    const totStock = stCash + stOnline;
+    const totPapa = papaCash + papaOnline;
+    const totTau = tauCash + tauOnline;
+
+    const netCash = (meta.openCash || 0) + inCash - (stCash + papaCash + tauCash);
+    const netOnline = (meta.openOnline || 0) + inOnline - (stOnline + papaOnline + tauOnline);
+
+    document.getElementById('netCashBox').textContent = formatINR(netCash);
+    document.getElementById('openCashSub').textContent = `शुरुआती गल्ला: ${formatINR(meta.openCash || 0)}`;
+    document.getElementById('netOnlineBox').textContent = formatINR(netOnline);
+    document.getElementById('openOnlineSub').textContent = `शुरुआती बैंक: ${formatINR(meta.openOnline || 0)}`;
+
+    document.getElementById('totIn').textContent = formatINR(totIn);
+    document.getElementById('inBreakdown').textContent = `कैश: ${formatINR(inCash)} | ऑनलाइन: ${formatINR(inOnline)}`;
+    document.getElementById('totStock').textContent = formatINR(totStock);
+    document.getElementById('stockBreakdown').textContent = `कैश: ${formatINR(stCash)} | ऑनलाइन: ${formatINR(stOnline)}`;
+
+    document.getElementById('totPapa').textContent = formatINR(totPapa);
+    document.getElementById('papaPrevSub').textContent = `पिछला एक्स्ट्रा: ${formatINR(meta.prevPapa || 0)}`;
+    document.getElementById('totTau').textContent = formatINR(totTau);
+    document.getElementById('tauPrevSub').textContent = `पिछला एक्स्ट्रा: ${formatINR(meta.prevTau || 0)}`;
+    document.getElementById('totUdhar').textContent = formatINR(totUdhar);
+
+    // Partnership Calculation
+    const netProfit = totIn - totStock;
+    const halfShare = netProfit / 2;
+    const papaAllTaken = totPapa + (meta.prevPapa || 0);
+    const tauAllTaken = totTau + (meta.prevTau || 0);
+
+    const papaDiff = halfShare - papaAllTaken;
+    const tauDiff = halfShare - tauAllTaken;
+
+    document.getElementById('netProfit').textContent = formatINR(netProfit);
+    document.getElementById('halfShare').textContent = formatINR(halfShare);
+    document.getElementById('papaTotalTaken').textContent = formatINR(papaAllTaken);
+    document.getElementById('tauTotalTaken').textContent = formatINR(tauAllTaken);
+
+    document.getElementById('papaDue').textContent = papaDiff >= 0
+      ? `और मिलेंगे: ${formatINR(papaDiff)}`
+      : `एक्स्ट्रा जा चुके: ${formatINR(Math.abs(papaDiff))}`;
+
+    document.getElementById('tauDue').textContent = tauDiff >= 0
+      ? `और मिलेंगे: ${formatINR(tauDiff)}`
+      : `एक्स्ट्रा जा चुके: ${formatINR(Math.abs(tauDiff))}`;
+
+    const listEl = document.getElementById('entryList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<p style="color:#64748b; font-size:13px; text-align:center;">इस महीने कोई एंट्री नहीं है।</p>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(item => {
+      const m = getTypeMeta(item.type);
+      const dParts = item.date.split('-');
+      const dispDate = `${dParts[2]}-${dParts[1]}-${dParts[0]}`;
+      const modeLabel = item.type === 'udhar' ? '' : (item.mode === 'online' ? '📱 ऑनलाइन' : '💵 कैश');
+      return `
+        <div class="entry-item">
+          <div class="e-left">
+            <span class="e-badge ${m.badge}">${m.label}</span>
+            ${modeLabel ? `<span class="m-badge">${modeLabel}</span>` : ''}
+            <div class="e-note">${escapeHtml(item.note)}</div>
+            <div class="e-date">📅 ${dispDate}</div>
+          </div>
+          <div class="e-right">
+            <div class="e-amt ${m.color}">${m.sign} ${formatINR(item.amount)}</div>
+            <button class="btn-del" onclick="deleteEntry(${item.id})">🗑️ हटाएं</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function exportCSV() {
+    const activeMonth = monthPicker.value;
+    const filtered = getEntries().filter(item => item.date.startsWith(activeMonth));
+    if (!filtered.length) { alert('इस महीने डाउनलोड करने के लिए कोई डेटा नहीं है।'); return; }
+
+    let csv = '\uFEFFतारीख,श्रेणी,माध्यम,विवरण,रकम (INR)\n';
+    filtered.forEach(item => {
+      const m = getTypeMeta(item.type);
+      const modeStr = item.type === 'udhar' ? 'उधार' : (item.mode === 'online' ? 'ऑनलाइन' : 'कैश');
+      const safeNote = '"' + item.note.replace(/"/g, '""') + '"';
+      csv += `${item.date},${m.label},${modeStr},${safeNote},${item.amount}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Dukan_Hisab_v2_${activeMonth}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function shareSummary() {
+    const m = monthPicker.value;
+    const text = `📊 दुकान का पक्का हिसाब (${m})\n` +
+      `🟢 कुल आय: ${document.getElementById('totIn').textContent} (${document.getElementById('inBreakdown').textContent})\n` +
+      `🔴 सामान खर्च: ${document.getElementById('totStock').textContent}\n` +
+      `💰 शुद्ध कमाई: ${document.getElementById('netProfit').textContent}\n` +
+      `🤝 प्रत्येक का 50% हिस्सा: ${document.getElementById('halfShare').textContent}\n` +
+      `🟡 पापा जी का फाइनल: ${document.getElementById('papaDue').textContent}\n` +
+      `🟣 ताऊ जी का फाइनल: ${document.getElementById('tauDue').textContent}\n` +
+      `💵 गल्ले में कैश बचना चाहिए: ${document.getElementById('netCashBox').textContent}\n` +
+      `📱 ऑनलाइन / बैंक बैलेंस: ${document.getElementById('netOnlineBox').textContent}\n` +
+      `🔵 ग्राहकों पर उधार: ${document.getElementById('totUdhar').textContent}`;
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => alert('पूरी रिपोर्ट कॉपी हो गई है!'));
+    } else {
+      alert(text);
+    }
+  }
+
+  render();
+  if (getCleanUrl()) pullFromCloud();
+</script>
+</body>
+</html>
