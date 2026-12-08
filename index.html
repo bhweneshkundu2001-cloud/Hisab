@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SHOP MANAGEMENT v3.1</title>
+  <title>SHOP MANAGEMENT v3.2</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -80,17 +80,16 @@
     .helper-note { font-size: 0.76rem; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 7px 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
 
     label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-    input[type="text"], input[type="number"], input[type="date"] { width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px; }
+    input[type="text"], input[type="number"], input[type="date"], select { width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px; background: #fff; }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .tag { background: #f1f5f9; border: 1px solid var(--border); padding: 5px 9px; border-radius: 16px; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
     .save-btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 0.98rem; font-weight: 800; cursor: pointer; }
 
-    /* फिल्टर बटन व रंगीन रजिस्टर कार्ड */
     .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
     .f-btn { padding: 5px 10px; border-radius: 14px; border: 1px solid var(--border); background: #f8fafc; font-size: 0.74rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .f-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .reg-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 9px; margin-bottom: 8px; border-left: 5px solid var(--border); background: #f8fafc; }
+    .reg-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 9px; margin-bottom: 8px; border-left: 5px solid var(--border); background: #f8fafc; gap: 8px; }
     .reg-item.row-income { background: #f0fdf4; border-left-color: var(--green); }
     .reg-item.row-expense { background: #fef2f2; border-left-color: var(--red); }
     .reg-item.row-direct { background: #f0fdfa; border-left-color: var(--teal); }
@@ -116,11 +115,13 @@
     .amt-udhari { color: var(--blue); }
     .amt-supudhar { color: #be185d; }
 
-    .del-btn { background: #fff; color: var(--red); border: 1px solid #fecaca; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .act-btns { display: flex; gap: 5px; justify-content: flex-end; margin-top: 5px; }
+    .edit-btn { background: #fff; color: var(--primary); border: 1px solid #bfdbfe; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .del-btn { background: #fff; color: var(--red); border: 1px solid #fecaca; padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 99; align-items: center; justify-content: center; padding: 14px; }
     .modal.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; }
+    .modal-box { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
     .modal-box h3 { font-size: 1rem; color: var(--primary); margin-bottom: 10px; }
     .modal-actions { display: flex; gap: 8px; margin-top: 8px; }
     .modal-actions button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
@@ -129,7 +130,7 @@
 <body>
 
   <div class="header">
-    <h1>⚡ मोटर रिपेयर दुकान — पक्का हिसाब v3.1</h1>
+    <h1>⚡ मोटर रिपेयर दुकान — पक्का हिसाब v3.2</h1>
     <div class="header-actions">
       <button class="top-btn" onclick="openBalModal()">⚙️ पिछला बैलेंस सेट करें</button>
       <button class="top-btn" onclick="openSyncModal()"><span id="syncDot" class="dot"></span> ☁️ फोन-लैपटॉप सिंक</button>
@@ -258,6 +259,40 @@
     </div>
   </div>
 
+  <!-- एंट्री एडिट मॉडल -->
+  <div id="editModal" class="modal">
+    <div class="modal-box">
+      <h3>✏️ पुरानी एंट्री में सुधार (Edit) करें</h3>
+      <input type="hidden" id="editId">
+      <label>श्रेणी (प्रकार):</label>
+      <select id="editType">
+        <option value="income">🟢 पैसे आए (ग्राहक से)</option>
+        <option value="expense">🔴 सामान / सप्लायर खर्च</option>
+        <option value="direct_supplier">🔄 ग्राहक ने सीधे सप्लायर को दिए</option>
+        <option value="papa">🟡 पापा जी ने लिए</option>
+        <option value="tau">🟣 ताऊ जी ने लिए</option>
+        <option value="udhari">🔵 ग्राहक की उधारी</option>
+        <option value="supplier_udhar">🏪 सप्लायर से उधार सामान आया</option>
+      </select>
+      <label>पेमेंट माध्यम:</label>
+      <select id="editMode">
+        <option value="cash">💵 नकद (गल्ला कैश)</option>
+        <option value="online">📱 ऑनलाइन (PhonePe / बैंक)</option>
+        <option value="direct">🔄 गल्ले से बाहर / उधार खाता</option>
+      </select>
+      <label>तारीख:</label>
+      <input type="date" id="editDate">
+      <label>रकम (रुपये में):</label>
+      <input type="number" id="editAmount">
+      <label>विवरण / नाम:</label>
+      <input type="text" id="editNote">
+      <div class="modal-actions">
+        <button style="background:#e2e8f0;" onclick="closeModals()">रद्द करें</button>
+        <button style="background:var(--primary); color:#fff;" onclick="saveEditedEntry()">💾 बदलाव सेव करें</button>
+      </div>
+    </div>
+  </div>
+
   <!-- पिछला बैलेंस मॉडल -->
   <div id="balModal" class="modal">
     <div class="modal-box">
@@ -306,7 +341,6 @@
     document.getElementById('monthPicker').value = today.toISOString().slice(0, 7);
     document.getElementById('entryDate').value = today.toISOString().slice(0, 10);
 
-    // पुराने v2 नामों को नए नामों से जोड़ने वाला ब्रिज
     function normalizeType(t) {
       if (t === 'in') return 'income';
       if (t === 'exp' || t === 'out') return 'expense';
@@ -416,6 +450,46 @@
 
       document.getElementById('entryAmount').value = '';
       document.getElementById('entryNote').value = '';
+      render();
+      syncToCloud();
+    }
+
+    function openEditModal(id) {
+      const item = state.entries.find(e => e.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editType').value = normalizeType(item.type);
+      document.getElementById('editMode').value = item.mode || 'cash';
+      document.getElementById('editDate').value = item.date;
+      document.getElementById('editAmount').value = item.amount;
+      document.getElementById('editNote').value = item.note;
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function saveEditedEntry() {
+      const id = Number(document.getElementById('editId').value);
+      const idx = state.entries.findIndex(e => e.id === id);
+      if (idx === -1) return;
+
+      const amt = parseFloat(document.getElementById('editAmount').value);
+      const dt = document.getElementById('editDate').value;
+      const note = document.getElementById('editNote').value.trim() || 'सामान्य एंट्री';
+      const tp = document.getElementById('editType').value;
+      let md = document.getElementById('editMode').value;
+      if (tp === 'direct_supplier') md = 'direct';
+
+      if (!amt || amt <= 0 || !dt) { alert('कृपया सही रकम और तारीख भरें!'); return; }
+
+      state.entries[idx] = {
+        ...state.entries[idx],
+        type: tp,
+        mode: md,
+        date: dt,
+        amount: amt,
+        note: note
+      };
+
+      closeModals();
       render();
       syncToCloud();
     }
@@ -576,14 +650,17 @@
           const [lbl, bCls, rCls, aCls, sign] = meta[t] || meta.income;
           const mTxt = t === 'direct_supplier' ? 'गल्ले से बाहर' : (t === 'udhari' || t === 'supplier_udhar' ? 'उधार खाता' : ((e.mode || 'cash') === 'cash' ? '💵 नकद कैश' : '📱 ऑनलाइन'));
           return `<div class="reg-item ${rCls}">
-            <div>
+            <div style="flex:1;">
               <div><span class="badge ${bCls}">${lbl}</span><span style="font-size:0.72rem;color:#475569;font-weight:600;">${mTxt}</span></div>
               <div style="font-weight:700;color:#0f172a;margin-top:3px;">${e.note}</div>
               <div style="font-size:0.72rem;color:#64748b;">📅 ${e.date.split('-').reverse().join('-')}</div>
             </div>
             <div style="text-align:right;">
               <div class="${aCls}" style="font-weight:800;font-size:0.98rem;">${sign} ${fmt(e.amount)}</div>
-              <button class="del-btn" onclick="deleteEntry(${e.id})">🗑️ हटाएं</button>
+              <div class="act-btns">
+                <button class="edit-btn" onclick="openEditModal(${e.id})">✏️ एडिट</button>
+                <button class="del-btn" onclick="deleteEntry(${e.id})">🗑️ हटाएं</button>
+              </div>
             </div>
           </div>`;
         }).join('');
